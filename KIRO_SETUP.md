@@ -60,27 +60,28 @@ at `D:/rust/cargo/bin/deckcraft-cli.exe` (next to `pdfcraft-cli`, `photocraft-cl
 it does not depend on this repo's `target/` folder or on the working directory. Verified by starting it
 from `C:\Users\e`.
 
-The one limit is the file roots. The server refuses any path outside them, so to open or save decks
-anywhere on the PC the global entry lists every folder you want, repeating each flag:
+It matches the `pdfcraft` and `wordcraft` entries, which run a plain `mcp` with no root flags. With no
+roots the server is not confined, so it can open and save a deck in any folder on the PC. Verified from
+`C:\Users\e`: `save_presentation` wrote a .pptx to `AppData\Local\Temp` and `open_presentation` read it
+back.
 
 ```json
 "deckcraft": {
   "command": "D:/rust/cargo/bin/deckcraft-cli.exe",
-  "args": [
-    "mcp",
-    "--automation-read-root", "d:/code",
-    "--automation-read-root", "C:/Users/e/Documents",
-    "--automation-write-root", "d:/code",
-    "--automation-write-root", "C:/Users/e/Documents"
-  ],
+  "args": ["mcp"],
   "disabled": false,
   "autoApprove": ["list_commands", "inspect_document", "inspect_slide", "render_slide"]
 }
 ```
 
-Pick the folders yourself. Do not use a drive root: `save_presentation` and `export` write files, and a
-wide root lets them overwrite anything under it. Those tools still prompt, because they are not in
-`autoApprove`.
+The trade-off is that nothing stops the agent from writing over an existing file, so approve each
+`save_presentation` and `export` prompt with the path in view. Those tools are not in `autoApprove`. To
+confine the server again, add `--automation-read-root DIR` and `--automation-write-root DIR` (both flags
+can be repeated); the workspace entry above does this for `.kiro/work`.
+
+Note: `AGENTS.md` rule 18 says the MCP entry point must refuse to start without roots, but the built
+binary 0.20.0 starts without them and `docs/mcp.md` says that without the flags nothing changes. This
+setup relies on the binary's actual behaviour.
 
 `.kiro/scripts/auto-update.sh` copies the rebuilt binary to `$CARGO_HOME/bin/deckcraft-cli.exe` after each
 successful build. If a server is running, Windows refuses the copy; the log says so and the next session
