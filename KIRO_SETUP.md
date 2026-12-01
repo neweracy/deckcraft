@@ -55,9 +55,36 @@ Kiro's built-in scope rule stops the agent from writing anything under `.kiro/se
 
 ### Global: `~/.kiro/settings/mcp.json`
 
-Add the same `deckcraft` block inside the existing `mcpServers` object (for example right before
-`"web-search": {`). The command uses an absolute path, so it works from any project. The roots stay
-pointed at this repo's `.kiro/work` folder.
+The global entry is what makes the server usable from any project. It runs a stable copy of the binary
+at `D:/rust/cargo/bin/deckcraft-cli.exe` (next to `pdfcraft-cli`, `photocraft-cli`, `wordcraft-cli`), so
+it does not depend on this repo's `target/` folder or on the working directory. Verified by starting it
+from `C:\Users\e`.
+
+The one limit is the file roots. The server refuses any path outside them, so to open or save decks
+anywhere on the PC the global entry lists every folder you want, repeating each flag:
+
+```json
+"deckcraft": {
+  "command": "D:/rust/cargo/bin/deckcraft-cli.exe",
+  "args": [
+    "mcp",
+    "--automation-read-root", "d:/code",
+    "--automation-read-root", "C:/Users/e/Documents",
+    "--automation-write-root", "d:/code",
+    "--automation-write-root", "C:/Users/e/Documents"
+  ],
+  "disabled": false,
+  "autoApprove": ["list_commands", "inspect_document", "inspect_slide", "render_slide"]
+}
+```
+
+Pick the folders yourself. Do not use a drive root: `save_presentation` and `export` write files, and a
+wide root lets them overwrite anything under it. Those tools still prompt, because they are not in
+`autoApprove`.
+
+`.kiro/scripts/auto-update.sh` copies the rebuilt binary to `$CARGO_HOME/bin/deckcraft-cli.exe` after each
+successful build. If a server is running, Windows refuses the copy; the log says so and the next session
+retries.
 
 ### Auto-approve list
 

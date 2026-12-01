@@ -118,6 +118,13 @@ log "merged OK, HEAD now $(git rev-parse --short HEAD)"
 # server is open the link step can fail; the merge is kept and the next session retries the build.
 if timeout 3600 cargo build --release -p deckcraft-cli --locked -j 2 >>"$LOG" 2>&1; then
   log "cargo build OK"
+  # The global MCP entry runs the copy in the cargo bin folder, next to the other *-cli tools.
+  DEST="${CARGO_HOME:-$HOME/.cargo}/bin/deckcraft-cli.exe"
+  if cp -f "$REPO/target/release/deckcraft-cli.exe" "$DEST" >>"$LOG" 2>&1; then
+    log "installed $DEST"
+  else
+    log "could not replace $DEST (probably in use by a running MCP server); next session retries"
+  fi
   say "deckcraft updated ($BEHIND commits) and rebuilt"
 else
   log "cargo build FAILED (merge is kept; see output above)"
