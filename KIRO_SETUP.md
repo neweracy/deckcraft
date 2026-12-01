@@ -83,7 +83,9 @@ Checked against the built binary over stdio, using the same arguments as the con
 - `initialize` returns `deckcraft` 0.20.0 and `tools/list` returns 25 tools.
 - Read: `list_commands` with filter `slide.new` returns the command and its parameter doc.
 - Edit: `add_slide` took the deck from 1 slide to 2.
-- Undo: `run_command {"command": "edit.undo"}` took it back to 1. `edit.redo` returned it to 2.
+- Undo: `add_slide` with a title and body records two history steps, so `run_command {"command": "edit.undo"}`
+  takes two calls to get back to 1 slide (the first reverts the text, the second the slide). A third call
+  is refused with `nothing to undo`, and `inspect_document` then shows `dirty: false`. `edit.redo` returned it to 2.
 - `render_slide` returns an image block.
 - Path guard: `save_presentation` to a path outside the write root is refused with
   `automation path rejected: outside the write roots ...`.
@@ -135,9 +137,24 @@ the build can fail. The merge is kept and the next session retries.
 
 ## Bedrock model
 
-Use an inference profile id, not the bare foundation-model id. The last id confirmed with a live
-`converse` call was `us.anthropic.claude-sonnet-4-6` in `us-east-1`. Credentials need refreshing before
-it works again; see the notes in the setup summary.
+Use an inference profile id, not the bare foundation-model id. The id to use is
+`us.anthropic.claude-sonnet-4-6` in `us-east-1`, the last one confirmed with a live `converse` call.
+
+Re-checked on 2026-12-01 and it does not work right now:
+
+- Profile `default`: the access key is rejected (`InvalidClientTokenId` on sts, `UnrecognizedClientException`
+  on Bedrock). Run `aws login` or create a new key.
+- Profile `bdg-487`: sts works, but the `Force-MFA` policy explicitly denies
+  `bedrock:InvokeModel`. Start an MFA session first.
+
+Check again with:
+
+```
+aws sts get-caller-identity --profile default
+aws bedrock-runtime converse --profile default --region us-east-1 \
+  --model-id us.anthropic.claude-sonnet-4-6 \
+  --messages '[{"role":"user","content":[{"text":"ok?"}]}]'
+```
 
 ## Secrets
 
